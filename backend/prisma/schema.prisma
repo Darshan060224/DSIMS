@@ -1,0 +1,79 @@
+generator client {
+  provider        = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         String     @default("ANALYST")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  reportedIncidents  Incident[]  @relation("ReportedBy")
+  assignedIncidents  Incident[]  @relation("AssignedTo")
+  auditLogs          AuditLog[]
+  comments           Comment[]
+
+  @@map("users")
+}
+
+model Incident {
+  id             String         @id @default(uuid())
+  incidentNumber String         @unique @map("incident_number")
+  title          String
+  description    String
+  severity       String         @default("MEDIUM")
+  status         String         @default("OPEN")
+  category       String         @default("GENERAL")
+  source         String         @default("UNKNOWN")
+  needsReview    Boolean        @default(false) @map("needs_review")
+  isDeleted      Boolean        @default(false) @map("is_deleted")
+
+  reportedById   String   @map("reported_by")
+  assignedToId   String?  @map("assigned_to")
+
+  reportedBy     User     @relation("ReportedBy", fields: [reportedById], references: [id])
+  assignedTo     User?    @relation("AssignedTo", fields: [assignedToId], references: [id])
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  auditLogs      AuditLog[]
+  comments       Comment[]
+
+  @@map("incidents")
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  incidentId String      @map("incident_id")
+  userId     String?     @map("user_id")
+  action     String
+  oldValue   String?     @map("old_value")
+  newValue   String?     @map("new_value")
+  note       String?
+  timestamp  DateTime    @default(now())
+
+  incident   Incident    @relation(fields: [incidentId], references: [id])
+  user       User?       @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  incidentId String   @map("incident_id")
+  userId     String   @map("user_id")
+  content    String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  incident   Incident @relation(fields: [incidentId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@map("comments")
+}

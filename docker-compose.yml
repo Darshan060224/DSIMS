@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dsims_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: dsims_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - dsims_pg_data:/var/lib/postgresql/data
+
+volumes:
+  dsims_pg_data:
